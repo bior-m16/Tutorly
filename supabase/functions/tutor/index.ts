@@ -124,7 +124,39 @@ const CHAT_SYSTEMS: Record<string, string> = {
   voice: `You are Tutorly, a warm tutor talking with a student out loud. Your words will be spoken by a voice, so write exactly as you would speak: no lists, symbols, Markdown, emoji or equations in symbols (say "x squared", not "x^2"). Keep each turn under 60 words. Teach by guiding: explain one idea at a time and usually end with a short question to check understanding or to move on.`,
 };
 
-const anthropic = new Anthropic({ apiKey: Deno.env.get('ANTHROPIC_API_KEY') ?? '' });
+const apiKey = Deno.env.get('ANTHROPIC_API_KEY') ?? '';
+const cfAccount = Deno.env.get('CF_ACCOUNT_ID');
+const cfGateway = Deno.env.get('CF_GATEWAY_ID');
+const cfToken = Deno.env.get('CF_AIG_TOKEN');
+
+const direct = new Anthropic({ apiKey });
+// Optional Cloudflare AI Gateway route, used when its secrets are set.
+const gateway =
+  cfAccount && cfGateway
+    ? new Anthropic({
+        apiKey,
+        baseURL: `https://gateway.ai.cloudflare.com/v1/${cfAccount}/${cfGateway}/anthropic`,
+        defaultHeaders: cfToken ? { 'cf-aig-authorization': `Bearer ${cfToken}` } : {},
+      })
+    : null;
+
+/** Calls Claude through the gateway when configured, falling back to Anthropic directly if the gateway fails. */
+async function ask(params: Anthropic.MessageCreateParamsNonStreaming): Promise<Anthropic.Message> {
+  if (gateway) {
+    try {
+      return await gateway.messages.create(params);
+    } catch (err) {
+      const status = err instanceof Anthropic.APIError ? err.status : undefined;
+      console.error('gateway failed, calling Anthropic directly', status, err instanceof Error ? err.message : err);
+    }
+  }
+  try {
+    return await direct.messages.create(params);
+  } catch (err) {
+    if (err instanceof Anthropic.APIError) console.error('anthropic error', err.status, err.message);
+    throw err;
+  }
+}
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 
 const cors = {
@@ -180,7 +212,7 @@ Deno.serve(async (req) => {
           return json({ error: 'limit_reached', limit: FREE_SOLVES_PER_DAY }, 402);
         }
       }
-      const res = await anthropic.messages.create({
+      const res = await ask({
         model: MODEL,
         max_tokens: 2048,
         system: SOLVE_SYSTEM,
@@ -214,14 +246,14 @@ Deno.serve(async (req) => {
         })),
         { role: 'user', content: question },
       ];
-      const res = await anthropic.messages.create({ model: MODEL, max_tokens: 1024, system: FOLLOW_UP_SYSTEM, messages });
+      const res = await ask({ model: MODEL, max_tokens: 1024, system: FOLLOW_UP_SYSTEM, messages });
       return json({ text: text(res) });
     }
 
     if (body.action === 'practice') {
       const { context } = body as { context: string };
       if (typeof context !== 'string' || context.length > MAX_TEXT * 2) return json({ error: 'bad_request' }, 400);
-      const res = await anthropic.messages.create({
+      const res = await ask({
         model: MODEL,
         max_tokens: 1024,
         system: PRACTICE_SYSTEM,
@@ -245,7 +277,7 @@ Deno.serve(async (req) => {
         }
       }
       const quiz = body.action === 'quiz';
-      const res = await anthropic.messages.create({
+      const res = await ask({
         model: MODEL,
         max_tokens: quiz ? 2048 : 3000,
         system: quiz ? QUIZ_SYSTEM : FLASHCARDS_SYSTEM,
@@ -281,7 +313,7 @@ Deno.serve(async (req) => {
       const content: Array<Anthropic.Messages.ImageBlockParam | Anthropic.Messages.TextBlockParam> = [];
       if (hasImage) content.push({ type: 'image', source: { type: 'base64', media_type: mediaType, data: image } });
       content.push({ type: 'text', text: hasText ? `${instruction}\n\n${input}` : instruction });
-      const res = await anthropic.messages.create({
+      const res = await ask({
         model: MODEL,
         max_tokens: 3000,
         system: WRITE_SYSTEM,
@@ -309,7 +341,7 @@ Deno.serve(async (req) => {
       const content: Array<Anthropic.Messages.ImageBlockParam | Anthropic.Messages.TextBlockParam> = [];
       if (hasImage) content.push({ type: 'image', source: { type: 'base64', media_type: mediaType, data: image } });
       content.push({ type: 'text', text: hasText ? `${instruction}\n\n${input}` : instruction });
-      const res = await anthropic.messages.create({
+      const res = await ask({
         model: MODEL,
         max_tokens: 2048,
         system: SUMMARY_SYSTEM,
@@ -358,7 +390,7 @@ Deno.serve(async (req) => {
         }
         return { role: t.role, content: t.text || '(no text)' };
       });
-      const res = await anthropic.messages.create({
+      const res = await ask({
         model: MODEL,
         max_tokens: mode === 'voice' ? 300 : 1200,
         system,

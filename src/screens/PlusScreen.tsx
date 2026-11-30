@@ -106,8 +106,8 @@ export default function PlusScreen() {
 
         {plus ? null : !canBuy ? (
           <View style={styles.note}>
-            <Ionicons name="phone-portrait-outline" size={20} color={C.neon} />
-            <Text style={styles.noteText}>Plans are available in the Tutorly app on your phone.</Text>
+            <Ionicons name="sparkles-outline" size={20} color={C.neon} />
+            <Text style={styles.noteText}>Plus is coming soon. Until then, enjoy 5 free uses every day.</Text>
           </View>
         ) : plans === null ? (
           <ActivityIndicator color={C.neon} style={{ marginTop: 24 }} />
