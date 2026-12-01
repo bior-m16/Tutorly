@@ -193,7 +193,9 @@ export default function AuthScreen() {
                 </Text>
               </TouchableOpacity>
               <Text style={styles.fine}>
-                By creating an account you agree to Tutorly's Terms and Privacy Policy.
+                By continuing you confirm you are 13 or older and agree to Tutorly's{' '}
+                <Text style={styles.fineLink} onPress={() => navigation.navigate('Legal', { doc: 'terms' })}>Terms of use</Text> and{' '}
+                <Text style={styles.fineLink} onPress={() => navigation.navigate('Legal', { doc: 'privacy' })}>Privacy policy</Text>.
               </Text>
             </>
           ) : mode === 'login' ? (
@@ -267,5 +269,6 @@ const styles = StyleSheet.create({
   ctaText: { color: '#FFFFFF', fontSize: 17, fontWeight: '800' },
   switch: { alignItems: 'center', marginTop: 18 },
   switchText: { color: C.sub, fontSize: 15 },
+  fineLink: { color: C.neon, fontWeight: '700' },
   fine: { color: C.faint, fontSize: 12, lineHeight: 17, textAlign: 'center', marginTop: 16 },
 });

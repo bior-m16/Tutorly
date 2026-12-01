@@ -119,6 +119,7 @@ export type RootStackParamList = {
   Welcome: undefined;
   Auth: { mode: AuthMode } | undefined;
   Account: undefined;
+  Legal: { doc: 'privacy' | 'terms' };
 };
 
 export type AuthMode = 'signup' | 'login' | 'forgot' | 'reset';

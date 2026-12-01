@@ -27,6 +27,7 @@ import HelpScreen from '../screens/HelpScreen';
 import WelcomeScreen from '../screens/WelcomeScreen';
 import AuthScreen from '../screens/AuthScreen';
 import AccountScreen from '../screens/AccountScreen';
+import LegalScreen from '../screens/LegalScreen';
 import { startCloudSync } from '../services/cloud';
 import { listenForAuthLinks, onPasswordRecovery, welcomeSeen } from '../services/auth';
 import { RootStackParamList, BottomTabParamList } from '../types';
@@ -120,6 +121,7 @@ export default function AppNavigator() {
         <Stack.Screen name="Main" component={TabNavigator} />
         <Stack.Screen name="Auth" component={AuthScreen} options={{ presentation: 'modal' }} />
         <Stack.Screen name="Account" component={AccountScreen} options={{ ...HEADER, title: 'Account' }} />
+        <Stack.Screen name="Legal" component={LegalScreen} options={{ ...HEADER, title: '' }} />
         <Stack.Screen
           name="Scan"
           component={ScanScreen}

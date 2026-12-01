@@ -147,7 +147,10 @@ export default function PlusScreen() {
             </TouchableOpacity>
             <Text style={styles.fine}>
               Plus renews automatically at the price shown until you cancel. Cancel any time in your {store} settings at least 24 hours
-              before the period ends.
+              before the period ends.{' '}
+              <Text style={styles.fineLink} onPress={() => (navigation as any).navigate('Legal', { doc: 'terms' })}>Terms of use</Text>
+              {' · '}
+              <Text style={styles.fineLink} onPress={() => (navigation as any).navigate('Legal', { doc: 'privacy' })}>Privacy policy</Text>
             </Text>
           </>
         )}
@@ -188,5 +191,6 @@ const styles = StyleSheet.create({
   period: { fontSize: 13, fontWeight: '600', color: C.sub },
   cta: { borderRadius: 18, paddingVertical: 16, alignItems: 'center' },
   ctaText: { color: '#FFFFFF', fontSize: 17, fontWeight: '800' },
+  fineLink: { color: C.neon, fontWeight: '700' },
   fine: { color: C.faint, fontSize: 12, lineHeight: 17, textAlign: 'center', marginTop: 14 },
 });
