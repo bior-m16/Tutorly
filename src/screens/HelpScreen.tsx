@@ -3,6 +3,9 @@ import { LayoutAnimation, Linking, Platform, ScrollView, StyleSheet, Text, TextI
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
+import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { RootStackParamList } from '../types';
 import { showAlert } from '../utils/alert';
 import { C, glow } from '../theme';
 
@@ -31,7 +34,7 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: 'Where is my study history kept?',
-    a: 'Your history, decks, summaries and tutor chats are saved on this device. Questions you send are processed to create answers and are not used to show you ads.',
+    a: 'Your history, decks, summaries, writing and tutor chats are saved on this device. When you are signed in, they are also saved to your account, so they show up on any device you log in to. Questions you send are processed to create answers and are never used to show you ads.',
   },
   {
     q: 'Can Tutorly do my homework for me?',
@@ -40,6 +43,7 @@ const FAQ: { q: string; a: string }[] = [
 ];
 
 export default function HelpScreen() {
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState<number | null>(null);
   const email = ((Constants.expoConfig?.extra ?? {}) as { supportEmail?: string }).supportEmail ?? '';
@@ -126,6 +130,20 @@ export default function HelpScreen() {
             <Ionicons name="chevron-forward" size={18} color={C.faint} />
           </TouchableOpacity>
         ) : null}
+        <TouchableOpacity style={[styles.row, styles.line]} onPress={() => navigation.navigate('Legal', { doc: 'privacy' })} activeOpacity={0.7}>
+          <View style={[styles.rowIcon, { backgroundColor: `${C.blue}1A` }]}>
+            <Ionicons name="shield-checkmark-outline" size={18} color={C.blue} />
+          </View>
+          <Text style={[styles.rowLabel, { flex: 1 }]}>Privacy policy</Text>
+          <Ionicons name="chevron-forward" size={18} color={C.faint} />
+        </TouchableOpacity>
+        <TouchableOpacity style={[styles.row, styles.line]} onPress={() => navigation.navigate('Legal', { doc: 'terms' })} activeOpacity={0.7}>
+          <View style={[styles.rowIcon, { backgroundColor: `${C.violet}1A` }]}>
+            <Ionicons name="document-text-outline" size={18} color={C.violet} />
+          </View>
+          <Text style={[styles.rowLabel, { flex: 1 }]}>Terms of use</Text>
+          <Ionicons name="chevron-forward" size={18} color={C.faint} />
+        </TouchableOpacity>
         <TouchableOpacity style={styles.row} onPress={clearData} activeOpacity={0.7}>
           <View style={[styles.rowIcon, { backgroundColor: 'rgba(255,59,48,0.1)' }]}>
             <Ionicons name="trash-outline" size={18} color="#FF3B30" />
