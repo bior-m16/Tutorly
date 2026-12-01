@@ -27,6 +27,7 @@ import HelpScreen from '../screens/HelpScreen';
 import WelcomeScreen from '../screens/WelcomeScreen';
 import AuthScreen from '../screens/AuthScreen';
 import AccountScreen from '../screens/AccountScreen';
+import { startCloudSync } from '../services/cloud';
 import { listenForAuthLinks, onPasswordRecovery, welcomeSeen } from '../services/auth';
 import { RootStackParamList, BottomTabParamList } from '../types';
 
@@ -102,9 +103,11 @@ export default function AppNavigator() {
     };
     const stopRecovery = onPasswordRecovery(askForPassword);
     const stopLinks = listenForAuthLinks(askForPassword);
+    const stopSync = startCloudSync();
     return () => {
       stopRecovery();
       stopLinks();
+      stopSync();
     };
   }, []);
 

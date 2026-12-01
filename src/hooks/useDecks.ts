@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { notifyChanged, notifyDeleted } from '../services/cloud';
 import { Deck } from '../types';
 
 const STORAGE_KEY = 'tutorly_decks';
@@ -16,6 +17,7 @@ async function read(): Promise<Deck[]> {
 export async function saveDeck(deck: Deck): Promise<void> {
   const decks = await read();
   await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify([deck, ...decks.filter((d) => d.id !== deck.id)]));
+  notifyChanged('decks');
 }
 
 export function useDecks() {
@@ -29,6 +31,7 @@ export function useDecks() {
     const next = (await read()).filter((d) => d.id !== id);
     await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     setDecks(next);
+    void notifyDeleted('decks', [id]);
   }, []);
 
   return { decks, reload, deleteDeck };
