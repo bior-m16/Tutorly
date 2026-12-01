@@ -29,6 +29,11 @@ type Line = { role: 'user' | 'agent'; text: string };
 /** Longest live call, in seconds. Keeps the cost of any one call bounded. */
 const MAX_CALL_SECONDS = 600;
 
+/** Browsers only expose the microphone on https pages (or localhost). */
+function webMicMissing(): boolean {
+  return Platform.OS === 'web' && typeof navigator !== 'undefined' && !navigator.mediaDevices?.getUserMedia;
+}
+
 async function micAllowed(): Promise<boolean> {
   if (Platform.OS !== 'android') return true; // iOS and browsers ask when the call starts
   const result = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO);
@@ -107,6 +112,10 @@ function LiveCall({ lib }: { lib: Sdk }) {
     setProblem(null);
     setStarting(true);
     try {
+      if (webMicMissing()) {
+        setProblem('Your browser blocks the microphone on this page. Open Tutorly from a secure (https) link or in the Tutorly app to talk with Tia.');
+        return;
+      }
       if (!(await micAllowed())) {
         setProblem('Allow microphone access in Settings to talk with Tia.');
         return;
