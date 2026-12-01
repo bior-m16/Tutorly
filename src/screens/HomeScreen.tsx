@@ -70,7 +70,6 @@ export default function HomeScreen() {
         <View style={styles.header}>
           <View>
             <Text style={styles.brand}>Tutorly<Text style={styles.brandDot}>.</Text></Text>
-            <Text style={styles.tagline}>AI Homework Helper</Text>
           </View>
           <View style={[styles.statsBubble, shadow.btn]}>
             <Text style={styles.statsNum}>{history.length}</Text>
@@ -208,7 +207,6 @@ const styles = StyleSheet.create({
   },
   brand:     { fontSize: 30, fontWeight: '800', color: '#1D1A33', letterSpacing: -0.5 },
   brandDot:  { color: '#FF5DB1' },
-  tagline:   { fontSize: 13, color: '#6B6585', marginTop: 2, fontWeight: '500' },
   statsBubble: {
     backgroundColor: '#FFFFFF',
     borderRadius: 16,
