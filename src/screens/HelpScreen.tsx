@@ -30,7 +30,7 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: 'Tia cannot hear me on a live call.',
-    a: 'Check that Tutorly is allowed to use the microphone in your phone settings, and that you are not muted (the mic button turns white when muted). A steady Wi-Fi or mobile connection helps. Calls last up to 10 minutes.',
+    a: 'Check that Tutorly is allowed to use the microphone in your phone settings, and that you are not muted (the mic button turns white when muted). A steady Wi-Fi or mobile connection helps. Calls last up to 10 minutes with a free account. Without an account you get one 1-minute call a day.',
   },
   {
     q: 'Where is my study history kept?',

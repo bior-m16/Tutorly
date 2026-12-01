@@ -104,6 +104,9 @@ export function friendlyError(err: unknown): string {
     if (msg.startsWith('429') || msg.includes('busy')) {
       return 'Rate limit reached. Please wait a moment and try again.';
     }
+    if (msg.includes('guest_voice_limit')) {
+      return "You've used today's free guest call with Tia. Create a free account to keep talking.";
+    }
     if (msg.includes('voice_not_configured')) {
       return 'The live tutor is not switched on yet. Try the text tutor for now.';
     }
@@ -315,9 +318,17 @@ export async function tutorChat(mode: ChatMode, messages: ChatTurn[], imageUri?:
 }
 
 /** Asks the backend for a short-lived token that opens one live voice tutor session. */
-export async function startVoiceSession(): Promise<string> {
+export interface VoiceSession {
+  conversationToken: string;
+  /** Longest this call may last, set by the server (short for guests). */
+  maxSeconds: number;
+  guest: boolean;
+}
+
+export async function startVoiceSession(): Promise<VoiceSession> {
   const data = await callTutor({ action: 'voice_session' });
   const token = data.conversationToken;
   if (typeof token !== 'string' || !token) throw new Error('502 voice_unavailable');
-  return token;
+  const max = typeof data.maxSeconds === 'number' && data.maxSeconds > 0 ? data.maxSeconds : 600;
+  return { conversationToken: token, maxSeconds: max, guest: data.guest === true };
 }
