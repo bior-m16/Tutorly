@@ -14,6 +14,7 @@ import { RouteProp, useRoute } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { askFollowUp, friendlyError } from '../services/claudeService';
+import RichText from '../components/RichText';
 import { ChatTurn, RootStackParamList } from '../types';
 
 type RouteT = RouteProp<RootStackParamList, 'Ask'>;
@@ -81,7 +82,7 @@ export default function AskScreen() {
 
           {turns.map((t, i) => (
             <View key={i} style={[styles.bubble, t.role === 'user' ? styles.userBubble : styles.tutorBubble]}>
-              <Text style={t.role === 'user' ? styles.userText : styles.tutorText}>{t.text}</Text>
+              {t.role === 'user' ? <Text style={styles.userText}>{t.text}</Text> : <RichText text={t.text} style={styles.tutorText} />}
             </View>
           ))}
 
