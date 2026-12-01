@@ -8,7 +8,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import GlowBackdrop from '../components/GlowBackdrop';
-import { MIN_PASSWORD, authMessage, logIn, sendPasswordReset, setNewPassword, signUp, validEmail } from '../services/auth';
+import {
+  MIN_PASSWORD, SocialProvider, authMessage, logIn, sendPasswordReset, setNewPassword, signInWithProvider, signUp, validEmail,
+} from '../services/auth';
 import { C, NEON, glow } from '../theme';
 import { AuthMode, RootStackParamList } from '../types';
 
@@ -44,6 +46,19 @@ export default function AuthScreen() {
   };
 
   const done = () => (navigation.canGoBack() ? navigation.goBack() : navigation.replace('Main'));
+
+  const social = async (provider: SocialProvider) => {
+    setError(null);
+    setNotice(null);
+    setBusy(true);
+    try {
+      if ((await signInWithProvider(provider)) && Platform.OS !== 'web') done();
+    } catch (err) {
+      setError(authMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const submit = async () => {
     setError(null);
@@ -92,6 +107,24 @@ export default function AuthScreen() {
           </LinearGradient>
           <Text style={styles.title}>{copy.title}</Text>
           <Text style={styles.sub}>{copy.sub}</Text>
+
+          {mode === 'signup' || mode === 'login' ? (
+            <>
+              <TouchableOpacity style={[styles.social, styles.apple]} onPress={() => social('apple')} disabled={busy} activeOpacity={0.85}>
+                <Ionicons name="logo-apple" size={20} color="#FFFFFF" />
+                <Text style={[styles.socialText, { color: '#FFFFFF' }]}>Continue with Apple</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={[styles.social, styles.google]} onPress={() => social('google')} disabled={busy} activeOpacity={0.85}>
+                <Ionicons name="logo-google" size={18} color="#4285F4" />
+                <Text style={styles.socialText}>Continue with Google</Text>
+              </TouchableOpacity>
+              <View style={styles.or}>
+                <View style={styles.orLine} />
+                <Text style={styles.orText}>or use email</Text>
+                <View style={styles.orLine} />
+              </View>
+            </>
+          ) : null}
 
           {mode === 'signup' ? (
             <Field icon="person-outline" placeholder="Your name" value={name} onChangeText={setName} autoComplete="name" textContentType="name" />
@@ -216,6 +249,15 @@ const styles = StyleSheet.create({
   },
   fieldOn: { borderColor: C.neon },
   input: { flex: 1, fontSize: 16, color: C.ink, height: '100%', ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : {}) },
+  social: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, borderRadius: 16, height: 52, marginTop: 10,
+  },
+  apple: { backgroundColor: '#000000' },
+  google: { backgroundColor: C.card, borderWidth: 1.5, borderColor: 'rgba(29,26,51,0.12)' },
+  socialText: { fontSize: 16, fontWeight: '700', color: C.ink },
+  or: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 18, marginBottom: 2 },
+  orLine: { flex: 1, height: 1, backgroundColor: 'rgba(106,76,255,0.15)' },
+  orText: { color: C.faint, fontSize: 13, fontWeight: '600' },
   forgot: { alignSelf: 'flex-end', marginTop: 12 },
   link: { color: C.neon, fontWeight: '700' },
   banner: { flexDirection: 'row', gap: 8, alignItems: 'flex-start', backgroundColor: C.chip, borderRadius: 14, padding: 12, marginTop: 14 },

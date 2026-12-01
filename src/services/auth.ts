@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Linking, Platform } from 'react-native';
+import * as WebBrowser from 'expo-web-browser';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase } from './supabase';
@@ -71,6 +72,31 @@ export async function signUp(name: string, email: string, password: string): Pro
   return data.session ? 'signed_in' : 'confirm_email';
 }
 
+export type SocialProvider = 'google' | 'apple';
+
+/**
+ * Signs in with Google or Apple. On web the page goes to the provider and comes back signed in.
+ * On phones it opens a secure browser sheet and returns here. Resolves false if the person cancels.
+ */
+export async function signInWithProvider(provider: SocialProvider): Promise<boolean> {
+  if (Platform.OS === 'web') {
+    const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: redirectUrl() } });
+    if (error) throw error;
+    return true; // the browser is leaving for the provider's page
+  }
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider,
+    options: { redirectTo: 'tutorly://auth', skipBrowserRedirect: true },
+  });
+  if (error) throw error;
+  const result = await WebBrowser.openAuthSessionAsync(data.url, 'tutorly://auth');
+  if (result.type !== 'success') return false;
+  await handleAuthLink(result.url);
+  const { data: s } = await supabase.auth.getSession();
+  if (!s.session || s.session.user.is_anonymous) throw new Error(`Could not sign in with ${provider === 'google' ? 'Google' : 'Apple'}. Please try again.`);
+  return true;
+}
+
 export async function logIn(email: string, password: string): Promise<void> {
   const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
   if (error) throw error;
@@ -111,6 +137,7 @@ export function authMessage(err: unknown): string {
   if (/already registered|already exists/i.test(msg)) return 'An account with this email already exists. Try logging in.';
   if (/password should be|weak password/i.test(msg)) return `Choose a stronger password: at least ${MIN_PASSWORD} characters.`;
   if (/rate limit|too many/i.test(msg)) return 'Too many tries. Please wait a minute and try again.';
+  if (/provider is not enabled|unsupported provider/i.test(msg)) return 'This sign-in option is not switched on yet. Please use email for now.';
   if (/network|fetch/i.test(msg)) return 'Could not connect. Check your internet and try again.';
   return msg.length > 160 ? 'Something went wrong. Please try again.' : msg;
 }
