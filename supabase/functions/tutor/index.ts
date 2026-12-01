@@ -5,6 +5,11 @@ import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 
 const MODEL = 'claude-haiku-4-5-20251001';
 const FREE_SOLVES_PER_DAY = 5;
+// Live calls with Tia. Guests (no account) get a short taste so they cannot run up the voice bill;
+// anyone with an account gets full-length calls. Both can be changed with Supabase secrets.
+const CALL_SECONDS = 600;
+const GUEST_CALL_SECONDS = Number(Deno.env.get('GUEST_VOICE_SECONDS') ?? 60);
+const GUEST_CALLS_PER_DAY = Number(Deno.env.get('GUEST_VOICE_CALLS_PER_DAY') ?? 1);
 const MAX_IMAGE_BASE64 = 7_000_000; // ~5 MB image
 const MAX_TEXT = 4_000;
 
@@ -414,6 +419,7 @@ Deno.serve(async (req) => {
       const apiKey = Deno.env.get('ELEVENLABS_API_KEY');
       const agentId = Deno.env.get('ELEVENLABS_AGENT_ID');
       if (!apiKey || !agentId) return json({ error: 'voice_not_configured' }, 503);
+      const guest = !!user.is_anonymous;
       const res = await fetch(
         `https://api.elevenlabs.io/v1/convai/conversation/token?agent_id=${encodeURIComponent(agentId)}`,
         { headers: { 'xi-api-key': apiKey } },
@@ -424,6 +430,13 @@ Deno.serve(async (req) => {
       }
       const { token: conversationToken } = await res.json();
       if (!conversationToken) return json({ error: 'voice_unavailable' }, 502);
+      // Guests (no account) get a set number of short calls a day.
+      if (guest) {
+        if (GUEST_CALLS_PER_DAY <= 0) return json({ error: 'guest_voice_limit' }, 403);
+        const { data: calls, error } = await admin.rpc('bump_voice', { p_user: user.id });
+        if (error) throw error;
+        if ((calls as number) > GUEST_CALLS_PER_DAY) return json({ error: 'guest_voice_limit' }, 403);
+      }
       // Each live session counts once toward the free daily limit, only once a call can actually start.
       if (!(await isPlus(user.id))) {
         const { data: used, error } = await admin.rpc('bump_solves', { p_user: user.id });
@@ -432,7 +445,7 @@ Deno.serve(async (req) => {
           return json({ error: 'limit_reached', limit: FREE_SOLVES_PER_DAY }, 402);
         }
       }
-      return json({ text: 'ok', conversationToken });
+      return json({ text: 'ok', conversationToken, maxSeconds: guest ? GUEST_CALL_SECONDS : CALL_SECONDS, guest });
     }
 
     return json({ error: 'unknown_action' }, 400);

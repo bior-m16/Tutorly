@@ -26,8 +26,8 @@ function loadSdk(): Sdk | null {
 
 type Line = { role: 'user' | 'agent'; text: string };
 
-/** Longest live call, in seconds. Keeps the cost of any one call bounded. */
-const MAX_CALL_SECONDS = 600;
+/** Longest live call, in seconds, unless the server says otherwise. Guests get a shorter call. */
+const DEFAULT_CALL_SECONDS = 600;
 
 /** Browsers only expose the microphone on https pages (or localhost). */
 function webMicMissing(): boolean {
@@ -43,6 +43,12 @@ async function micAllowed(): Promise<boolean> {
 /** Removes voice-direction tags such as "[warmly]" that the agent's voice model reads as cues, not words. */
 function cleanCaption(text: string): string {
   return text.replace(/\[[^\]]{1,30}\]\s*/g, '').replace(/\s{2,}/g, ' ').trim();
+}
+
+/** "1 minute", "10 minutes", "90 seconds". */
+function clockWords(seconds: number): string {
+  if (seconds % 60 === 0) return `${seconds / 60} minute${seconds === 60 ? '' : 's'}`;
+  return `${seconds} seconds`;
 }
 
 function clock(seconds: number): string {
@@ -84,6 +90,9 @@ function LiveCall({ lib }: { lib: Sdk }) {
   const [problem, setProblem] = useState<string | null>(null);
   const [starting, setStarting] = useState(true);
   const [seconds, setSeconds] = useState(0);
+  const [maxSeconds, setMaxSeconds] = useState(DEFAULT_CALL_SECONDS);
+  const [guest, setGuest] = useState(false);
+  const [needsAccount, setNeedsAccount] = useState(false);
   const closing = useRef(false);
 
   const conversation = lib.useConversation({
@@ -110,6 +119,7 @@ function LiveCall({ lib }: { lib: Sdk }) {
     setSeconds(0);
     setLines([]);
     setProblem(null);
+    setNeedsAccount(false);
     setStarting(true);
     try {
       if (webMicMissing()) {
@@ -120,13 +130,16 @@ function LiveCall({ lib }: { lib: Sdk }) {
         setProblem('Allow microphone access in Settings to talk with Tia.');
         return;
       }
-      const conversationToken = await startVoiceSession();
-      conversation.startSession({ conversationToken, connectionType: 'webrtc' });
+      const session = await startVoiceSession();
+      setMaxSeconds(session.maxSeconds);
+      setGuest(session.guest);
+      conversation.startSession({ conversationToken: session.conversationToken, connectionType: 'webrtc' });
     } catch (err) {
       if (err instanceof LimitReachedError) {
         showErrorOrPaywall('Live tutor', err, () => start());
         setProblem(err.message);
       } else {
+        if (err instanceof Error && err.message.includes('guest_voice_limit')) setNeedsAccount(true);
         setProblem(friendlyError(err));
       }
     } finally {
@@ -152,10 +165,15 @@ function LiveCall({ lib }: { lib: Sdk }) {
   }, [connected]);
 
   useEffect(() => {
-    if (seconds < MAX_CALL_SECONDS || closing.current) return;
+    if (seconds < maxSeconds || closing.current) return;
     closing.current = true;
     conversation.endSession();
-    setProblem('That was a great session! Calls last up to 10 minutes. Start a new one any time.');
+    if (guest) {
+      setNeedsAccount(true);
+      setProblem(`That's the end of your free ${clockWords(maxSeconds)} guest call. Create a free account to keep talking with Tia.`);
+    } else {
+      setProblem(`That was a great session! Calls last up to ${clockWords(maxSeconds)}. Start a new one any time.`);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seconds]);
 
@@ -190,7 +208,7 @@ function LiveCall({ lib }: { lib: Sdk }) {
           <Ionicons name="chevron-down" size={26} color="#FFFFFF" />
         </TouchableOpacity>
         <Text style={styles.topTitle}>Tia · Live tutor</Text>
-        <Text style={styles.timer}>{connected ? clock(seconds) : ''}</Text>
+        <Text style={styles.timer}>{connected ? (guest ? `${clock(Math.max(0, maxSeconds - seconds))} left` : clock(seconds)) : ''}</Text>
       </View>
 
       <View style={styles.hero}>
@@ -210,10 +228,17 @@ function LiveCall({ lib }: { lib: Sdk }) {
         {problem ? (
           <View style={styles.problem}>
             <Text style={styles.lead}>{problem}</Text>
-            <TouchableOpacity style={styles.primary} onPress={start}>
-              <Ionicons name="refresh" size={16} color="#1C1C1E" />
-              <Text style={styles.primaryText}>{lines.length ? 'Start a new call' : 'Try again'}</Text>
-            </TouchableOpacity>
+            {needsAccount ? (
+              <TouchableOpacity style={styles.primary} onPress={() => (navigation as any).navigate('Auth', { mode: 'signup' })}>
+                <Ionicons name="person-add-outline" size={16} color="#1C1C1E" />
+                <Text style={styles.primaryText}>Create free account</Text>
+              </TouchableOpacity>
+            ) : (
+              <TouchableOpacity style={styles.primary} onPress={start}>
+                <Ionicons name="refresh" size={16} color="#1C1C1E" />
+                <Text style={styles.primaryText}>{lines.length ? 'Start a new call' : 'Try again'}</Text>
+              </TouchableOpacity>
+            )}
           </View>
         ) : null}
       </ScrollView>

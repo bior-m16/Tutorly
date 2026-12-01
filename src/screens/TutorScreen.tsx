@@ -26,6 +26,7 @@ import { showAlert } from '../utils/alert';
 import { RootStackParamList, TutorChat, TutorTurn } from '../types';
 import { glow } from '../theme';
 import GlowBackdrop from '../components/GlowBackdrop';
+import RichText from '../components/RichText';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 type Kind = 'study' | 'chat';
@@ -278,9 +279,13 @@ export default function TutorScreen() {
               <View key={i} style={[styles.bubble, t.role === 'user' ? styles.userBubble : styles.tutorBubble]}>
                 {t.imageUri ? <Image source={{ uri: t.imageUri }} style={styles.bubbleImage} /> : null}
                 {t.text ? (
-                  <Text style={[styles.bubbleText, t.role === 'user' && styles.userText]} selectable>
-                    {t.text}
-                  </Text>
+                  t.role === 'user' ? (
+                    <Text style={[styles.bubbleText, styles.userText]} selectable>
+                      {t.text}
+                    </Text>
+                  ) : (
+                    <RichText text={t.text} style={styles.bubbleText} selectable />
+                  )
                 ) : null}
               </View>
             ))
