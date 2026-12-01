@@ -116,7 +116,12 @@ export type RootStackParamList = {
   LiveTutor: undefined;
   Plus: undefined;
   Help: undefined;
+  Welcome: undefined;
+  Auth: { mode: AuthMode } | undefined;
+  Account: undefined;
 };
+
+export type AuthMode = 'signup' | 'login' | 'forgot' | 'reset';
 
 export type BottomTabParamList = {
   Home: undefined;
