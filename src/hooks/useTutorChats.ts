@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { notifyChanged, notifyDeleted } from '../services/cloud';
 import { TutorChat } from '../types';
 
 const KEY = 'tutorly_tutor_chats';
@@ -16,9 +17,11 @@ export async function loadTutorChats(): Promise<TutorChat[]> {
 export async function saveTutorChat(chat: TutorChat): Promise<void> {
   const rest = (await loadTutorChats()).filter((c) => c.id !== chat.id);
   await AsyncStorage.setItem(KEY, JSON.stringify([chat, ...rest].slice(0, MAX)));
+  notifyChanged('chats');
 }
 
 export async function deleteTutorChat(id: string): Promise<void> {
   const rest = (await loadTutorChats()).filter((c) => c.id !== id);
   await AsyncStorage.setItem(KEY, JSON.stringify(rest));
+  void notifyDeleted('chats', [id]);
 }
