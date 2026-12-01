@@ -399,6 +399,15 @@ Deno.serve(async (req) => {
       return json({ text: text(res) });
     }
 
+    if (body.action === 'delete_account') {
+      // Permanently removes the signed-in person's account and the data the server keeps for it.
+      await admin.from('usage_daily').delete().eq('user_id', user.id);
+      await admin.from('subscribers').delete().eq('user_id', user.id);
+      const { error } = await admin.auth.admin.deleteUser(user.id);
+      if (error) throw error;
+      return json({ text: 'deleted' });
+    }
+
     if (body.action === 'voice_session') {
       // Live voice tutor: ElevenLabs runs the call. We mint a short-lived conversation token here
       // so the ElevenLabs key never reaches the app.

@@ -1,5 +1,5 @@
-import React from 'react';
-import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
+import React, { useEffect, useState } from 'react';
+import { NavigationContainer, DefaultTheme, createNavigationContainerRef } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
@@ -24,9 +24,14 @@ import LiveTutorScreen from '../screens/LiveTutorScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 import PlusScreen from '../screens/PlusScreen';
 import HelpScreen from '../screens/HelpScreen';
+import WelcomeScreen from '../screens/WelcomeScreen';
+import AuthScreen from '../screens/AuthScreen';
+import AccountScreen from '../screens/AccountScreen';
+import { listenForAuthLinks, onPasswordRecovery, welcomeSeen } from '../services/auth';
 import { RootStackParamList, BottomTabParamList } from '../types';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
+const navRef = createNavigationContainerRef<RootStackParamList>();
 const Tab = createBottomTabNavigator<BottomTabParamList>();
 
 const HEADER = {
@@ -87,10 +92,31 @@ function TabNavigator() {
 }
 
 export default function AppNavigator() {
+  const [first, setFirst] = useState<'Welcome' | 'Main' | null>(null);
+
+  useEffect(() => {
+    welcomeSeen().then((seen) => setFirst(seen ? 'Main' : 'Welcome'));
+    // Opening a password-reset link lands here: ask for the new password.
+    const askForPassword = () => {
+      if (navRef.isReady()) navRef.navigate('Auth', { mode: 'reset' });
+    };
+    const stopRecovery = onPasswordRecovery(askForPassword);
+    const stopLinks = listenForAuthLinks(askForPassword);
+    return () => {
+      stopRecovery();
+      stopLinks();
+    };
+  }, []);
+
+  if (!first) return null;
+
   return (
-    <NavigationContainer theme={NAV_THEME}>
-      <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <NavigationContainer theme={NAV_THEME} ref={navRef}>
+      <Stack.Navigator screenOptions={{ headerShown: false }} initialRouteName={first}>
+        <Stack.Screen name="Welcome" component={WelcomeScreen} />
         <Stack.Screen name="Main" component={TabNavigator} />
+        <Stack.Screen name="Auth" component={AuthScreen} options={{ presentation: 'modal' }} />
+        <Stack.Screen name="Account" component={AccountScreen} options={{ ...HEADER, title: 'Account' }} />
         <Stack.Screen
           name="Scan"
           component={ScanScreen}

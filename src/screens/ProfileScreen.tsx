@@ -12,6 +12,7 @@ import { useDecks } from '../hooks/useDecks';
 import { loadTutorChats } from '../hooks/useTutorChats';
 import { checkIn, dayKey, loadCheckIns, streakLength } from '../hooks/useStreak';
 import { hasPlus } from '../services/subscriptions';
+import { useAccount } from '../services/auth';
 import { showAlert } from '../utils/alert';
 import { C, NEON, glow } from '../theme';
 import { RootStackParamList } from '../types';
@@ -41,6 +42,7 @@ export default function ProfileScreen() {
   const [chats, setChats] = useState(0);
   const [days, setDays] = useState<string[]>([]);
   const [plus, setPlus] = useState(false);
+  const { account } = useAccount();
 
   useFocusEffect(
     useCallback(() => {
@@ -72,15 +74,44 @@ export default function ProfileScreen() {
       <GlowBackdrop height={320} />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {/* Who */}
-        <View style={styles.header}>
+        <TouchableOpacity
+          style={styles.header}
+          activeOpacity={account ? 0.7 : 1}
+          disabled={!account}
+          onPress={() => navigation.navigate('Account')}
+        >
           <LinearGradient colors={[...NEON]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.avatar, glow(C.violet, 14, 0.35)]}>
-            <Ionicons name="person" size={26} color="#FFFFFF" />
+            {account ? (
+              <Text style={styles.initial}>{account.name.charAt(0).toUpperCase()}</Text>
+            ) : (
+              <Ionicons name="person" size={26} color="#FFFFFF" />
+            )}
           </LinearGradient>
           <View style={{ flex: 1 }}>
-            <Text style={styles.name}>Guest learner</Text>
-            <Text style={styles.sub}>{plus ? 'Tutorly Plus member' : 'Free plan · your progress stays on this device'}</Text>
+            <Text style={styles.name} numberOfLines={1}>{account ? account.name : 'Guest learner'}</Text>
+            <Text style={styles.sub} numberOfLines={1}>
+              {account ? account.email : plus ? 'Tutorly Plus member' : 'Free plan · not signed in'}
+            </Text>
           </View>
-        </View>
+          {account ? <Ionicons name="chevron-forward" size={20} color={C.faint} /> : null}
+        </TouchableOpacity>
+
+        {!account ? (
+          <View style={[styles.card, styles.joinCard, glow(C.neon, 14, 0.1)]}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.cardTitle}>Save your progress</Text>
+              <Text style={styles.cardSub}>Create a free account to keep your work safe and use Tutorly on any device.</Text>
+            </View>
+            <View style={styles.joinButtons}>
+              <TouchableOpacity onPress={() => navigation.navigate('Auth', { mode: 'signup' })} style={styles.joinPrimary}>
+                <Text style={styles.joinPrimaryText}>Sign up</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => navigation.navigate('Auth', { mode: 'login' })} style={styles.joinSecondary}>
+                <Text style={styles.joinSecondaryText}>Log in</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        ) : null}
 
         {/* Plus */}
         <View style={[styles.plusCard, glow(C.pink, 22, 0.18)]}>
@@ -188,6 +219,7 @@ export default function ProfileScreen() {
         </View>
 
         <View style={[styles.list, glow(C.neon, 14, 0.08)]}>
+          {account ? <Row icon="person-circle-outline" color={C.violet} label="Account" onPress={() => navigation.navigate('Account')} /> : null}
           <Row icon="help-buoy-outline" color={C.neon} label="Help and feedback" onPress={() => navigation.navigate('Help')} />
           <Row icon="share-social-outline" color={C.pink} label="Share Tutorly with friends" onPress={share} />
           <Row icon="information-circle-outline" color={C.blue} label="About Tutorly" onPress={about} last />
@@ -214,6 +246,13 @@ const styles = StyleSheet.create({
   content: { padding: 16, paddingBottom: 40 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingTop: 8, paddingBottom: 18 },
   avatar: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
+  initial: { color: '#FFFFFF', fontSize: 24, fontWeight: '800' },
+  joinCard: { gap: 12 },
+  joinButtons: { flexDirection: 'row', gap: 10 },
+  joinPrimary: { flex: 1, backgroundColor: C.neon, borderRadius: 14, paddingVertical: 12, alignItems: 'center' },
+  joinPrimaryText: { color: '#FFFFFF', fontWeight: '800', fontSize: 15 },
+  joinSecondary: { flex: 1, backgroundColor: C.chip, borderRadius: 14, paddingVertical: 12, alignItems: 'center' },
+  joinSecondaryText: { color: C.neon, fontWeight: '800', fontSize: 15 },
   name: { fontSize: 26, fontWeight: '800', color: C.ink, letterSpacing: -0.4 },
   sub: { fontSize: 13, color: C.sub, marginTop: 2 },
 

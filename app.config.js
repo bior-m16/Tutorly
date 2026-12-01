@@ -2,6 +2,8 @@ module.exports = {
   expo: {
     name: 'Tutorly',
     slug: 'tutorly',
+    // Links in account emails (confirm, reset password) open the app at tutorly://auth.
+    scheme: 'tutorly',
     version: '1.0.0',
     orientation: 'portrait',
     icon: './assets/icon.png',
