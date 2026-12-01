@@ -14,7 +14,7 @@ Every push to the default branch then redeploys, and every pull request gets its
 ## After the first deploy (Supabase)
 In **Authentication → URL Configuration**:
 - **Site URL**: your Vercel address, e.g. `https://tutorly-xxxx.vercel.app`.
-- **Redirect URLs**: add `https://tutorly-xxxx.vercel.app/**`, keeping `tutorly://auth`. Add `https://*-bior-m16.vercel.app/**` too if you want sign-in on preview links.
+- **Redirect URLs**: add `https://tutorly-xxxx.vercel.app/**`, keeping `tutorly://auth`. Preview links have their own addresses. Add one the same way if you want to sign in on it.
 
 ## What works on the web
 - Everything in the app, including Tia's live calls, the camera and the microphone, because Vercel serves over https.
