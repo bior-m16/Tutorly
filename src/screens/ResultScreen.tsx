@@ -11,6 +11,7 @@ import {
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
+import * as Clipboard from 'expo-clipboard';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useHistory } from '../hooks/useHistory';
 import StepCard from '../components/StepCard';
@@ -44,6 +45,13 @@ export default function ResultScreen() {
   const [answerShown, setAnswerShown] = useState(false);
   const allRevealed = !hintFirst || revealed >= result.steps.length;
   const showAnswer = allRevealed || answerShown;
+  const [copied, setCopied] = useState(false);
+
+  const copyAnswer = async () => {
+    await Clipboard.setStringAsync(result.answer);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
 
   const [practice, setPractice] = useState<PracticeProblem[] | null>(result.practice ?? null);
   const [practiceLoading, setPracticeLoading] = useState(false);
@@ -108,7 +116,16 @@ export default function ResultScreen() {
           {showAnswer ? (
             <View style={[styles.answerCard, shadow]}>
               <Ionicons name="checkmark-circle-outline" size={20} color="#34C759" style={{ marginTop: 2 }} />
-              <Text style={styles.answerText}>{result.answer}</Text>
+              <Text style={styles.answerText} selectable>{result.answer}</Text>
+              <TouchableOpacity
+                style={styles.copyBtn}
+                onPress={copyAnswer}
+                accessibilityRole="button"
+                accessibilityLabel={copied ? 'Answer copied' : 'Copy answer'}
+                hitSlop={8}
+              >
+                <Ionicons name={copied ? 'checkmark' : 'copy-outline'} size={18} color={copied ? '#34C759' : '#6B6585'} />
+              </TouchableOpacity>
             </View>
           ) : (
             <TouchableOpacity
@@ -294,6 +311,7 @@ const styles = StyleSheet.create({
     borderLeftWidth: 3,
     borderLeftColor: '#34C759',
   },
+  copyBtn: { padding: 2, marginTop: 2 },
   answerText: { flex: 1, fontSize: 17, fontWeight: '700', color: '#1D1A33', lineHeight: 25 },
 
   hiddenAnswer: { flexDirection: 'row', alignItems: 'center', gap: 10 },
